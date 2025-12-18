@@ -1,0 +1,260 @@
+body {
+  background-color: #b9c3be;
+  color: #212529;
+}
+
+body.light-mode {
+  background-color: #c6c6c6;
+  color: #212529;
+}
+
+body.dark-mode {
+  background-color: #212529;
+  color: white;
+}
+
+.content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'VT323', monospace;
+
+  }
+  
+  .buttons {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  
+  .join {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+  }
+  
+  .create-btn {
+    width: 100%;
+  }
+
+  .message-box {
+    border-color: black;
+    border-width: 2px;
+    border-style: solid;
+    border-radius: 10px;
+    background-color: whitesmoke;
+    height: 51vh;
+    display: flex;
+    flex-direction: column;
+    width: 30vw;
+    align-items: stretch;
+    font-family: 'VT323', monospace;
+  }
+
+  .monster-box {
+    border-color: black;
+    border-width: 2px;
+    border-style: solid;
+    border-radius: 10px;
+    background-color: whitesmoke;
+    height: 51vw;
+    display: flex;
+    flex-direction: column;
+    width: 60vw;
+    align-items: stretch;
+    font-family: 'VT323', monospace;
+
+  }
+
+  .timer-box {
+    border-color: black;
+    color:#212529;
+    border-width: 2px;
+    border-style: solid;
+    border-radius: 10px;
+    background-color: whitesmoke;
+    height: 3vw;
+    display: flex;
+    flex-direction: column;
+    width: 10vw;
+    align-items: stretch;
+    font-family: 'VT323', monospace;
+  }
+  
+  .messages {
+    overflow-y: scroll;
+    flex: 1;
+    width: 100%;
+    font-family: 'VT323', monospace;
+  }
+  
+  .inputs {
+    padding: 10px;
+    display: flex;
+    font-family: 'VT323', monospace;
+
+  }
+  
+  h2 {
+    text-align: center;
+  }
+  
+  #message {
+    flex: 1;
+  }
+  
+  .text {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 10px;
+    padding-right: 10px;
+    font-family: 'VT323', monospace;
+  }
+  
+  .muted {
+    font-family: 'VT323', monospace;
+    font-size: 10px;
+    color: darkgray;
+  }
+
+  #timer-box-container {
+    position: absolute;
+    top: 14vh;
+    right: 20vh;
+    display: flex;
+    align-items: center;
+  }
+  
+  #monster-box-container {
+    position: absolute;
+    top: 0vh;
+    left: 30vw;
+    display: flex;
+    align-items: center;
+  }
+
+  #message-box-container {
+    position: absolute;
+    top: 20vh;
+    left: 3vw;
+  }
+
+  .monster-image {
+    flex: 0 0 auto;
+    height: 100%;
+  }
+  
+  .monster-text {
+    height: 100%;
+    color: black;
+  }
+
+  .card {
+    border-radius: 20px;
+  }
+
+  .card-header {
+    border-radius: 20px 20px 0 0;
+  }
+
+  .card-body {
+    font-size: 0.8em;
+    border-radius: 0 0 20px 20px;
+  }
+  #elapsed-time {
+    text-align: center;
+  }
+  #health-bar {
+    position: absolute;
+    top: 10vh;
+    left: 10vh;
+    width: 80vw;
+    height: 2vh;
+    background-color: #eee;
+    border-radius: 10px;
+    align-content: center;
+  }
+
+  .health-bar-fill {
+    height: 100%;
+    background-color: red;
+    border-radius: 10em;
+    transition: width 0.2s;
+  }
+
+  #timer {
+    font-size: 3em;
+  }
+  
+
+  /* For screens smaller than 768px */
+  @media (max-width: 768px) {
+
+    .message-box,
+    .monster-box {
+      height: 40vh;
+    }
+
+    .responsive-image {
+      height: 35vh;
+      position: absolute;
+      bottom: 0;
+    }
+
+    .timer-box {
+      height: 2vw;
+    }
+
+    #timer {
+      font-size: 4px;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 10px;
+      background-color: #fff;
+      box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.3);
+    }
+  }
+
+  /* For screens between 768px and 1024px */
+  @media (min-width: 768px) and (max-width: 1024px) {
+
+    .message-box,
+    .monster-box {
+      height: 45vh;
+    }
+
+    .responsive-image {
+      height: 35vh;
+      position: absolute;
+      bottom: 0;
+    }
+
+    .timer-box {
+      height: 2vw;
+    }
+  }
+
+  /* For screens larger than 1024px */
+  @media (min-width: 1024px) {
+
+    .message-box,
+    .monster-box {
+      height: 51vh;
+    }
+
+    .responsive-image {
+      height: 44vh;
+      position: absolute;
+      bottom: 0;
+    }
+
+    .timer-box {
+      height: 2vw;
+    }
+  }

@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<head>
+  <!-- other head elements -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.min.js"></script>
+</head>
+
+<!--ROOM CODE-->
+<H1 style="left: 0; position: absolute;">Room: {{code}}</H1>
+
+<!--PLAYERS LEFT-->
+<div id="players" style="display: hidden;">
+  <h1>Players Needed: <span style="display: inline-block;" id="num"></span></h1>
+</div>
+
+<!--GAME OVER POPUP-->
+<div id="game-over-popup"
+  style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(0, 0, 0, 0.5); z-index: 9999;">
+  <div style="color: black;position: absolute; top: 50%; left: 50%; transform: translate(-70%, -70%); background-color: white; padding: 6vh; border-radius: 10px; text-align: center;">
+    <h1>Game Over</h1>
+    <p id="game-over-message"></p>
+    <p>Thanks for playing!</p>
+    <button onclick="restartGame()">Play Again</button>
+  </div>
+</div>
+
+<!--HEALTH BAR-->
+<div id="health" style="display: none;">
+  <H1>Health Bar</H1>
+  <div id="health-bar">
+    <div id="bar" class="health-bar-fill" style="width: 100%;"></div>
+  </div>
+</div>
+
+<!-- Timer -->
+<div id="timer-box-container">
+  <div class="timer-box">
+    <div class="timer-box-header">
+      <div id="elapsed-time"></div>
+    </div>
+  </div>
+</div>
+
+<!--MESSAGE BOX-->
+<div id="message-box-container">
+<div class="message-box">
+  <h2 style="color: black">Chat:</h2>
+  <div class="messages" id="messages"></div>
+  <div class="inputs">
+    <input class="form-control" type="text" rows="3" placeholder="Message" name="message" id="message"/>
+    <button class="btn btn-primary" type="button" name="send" id="send-btn" onClick="sendMessage()">
+      Send
+    </button>
+  </div>
+</div>
+
+<!--MONSTER BOX-->
+<div id="monster-box-container">
+  <div class="monster-box">
+    <h2 style="color: black">Monster:</h2>
+    <div class="row" style="height: 100%;">
+      <div class="col-9"><img src="{{monsterimg}}" alt="Banner Image" class = "responsive-image"></div>
+      <div class="col-2 monster-text" style="height: 100%;">
+      <h4>Current Attacks:</h4>
+      <div id="attacks"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!--QUESTIONS BOX-->
+<div class="fixed-bottom" style="padding-bottom: 15vh;">
+  <div class="text-center" style="font-size: 2em">
+    <p>QUESTION:</p>
+  </div>
+  <div id="question" class="text-center" style="font-size: 20px;">Spectating...</div>
+</div>
+
+<!--ANSWER INPUT-->
+<div class="input-group md-3 fixed-bottom">
+  <input type="text" class="form-control" placeholder="Type your answer..." aria-label="" aria-describedby="basic-addon1"  id="answer">
+  <div class="input-group-prepend">
+    <button class="btn btn-success" type="button" onClick="sendAnswer()">Submit</button>
+  </div>
+</div>
+
+<!--SCRIPTS-->
+<script type="text/javascript">
+  var socketio = io();
+
+  const messages = document.getElementById("messages");
+  const attacks = document.getElementById("attacks");
+  const MAX_MESSAGES = 15;
+  const MAX_ATTACKS = 3;
+
+  const createMessage = (name, msg, isSent) => {
+    const content = `
+    <li class="d-flex flex-row justify-content-${isSent ? 'end' : 'start'} rounded-3">
+      <div class="card mask-custom">
+        <div class="card-header d-flex justify-content-between p-3"
+          style="border-bottom: 1px solid rgba(255,255,255,.3);">
+          <p class="fw-bold mb-0">${name}</p>
+        </div>
+        <div class="card-body ${isSent ? 'bg-primary' : 'bg-secondary'} text-white">
+          <span class="d-block h-100">
+            <p class="mb-0">
+              ${msg}
+            </p>
+            <span>
+              ${new Date().toLocaleString()}
+            </span>
+          </span>
+        </div>
+      </div>
+    </li>
+    <li></li>
+  `;
+    messages.innerHTML += content;
+
+    // Remove the oldest message if the number of messages exceeds the limit
+    const messageCount = messages.children.length;
+    if (messageCount > MAX_MESSAGES) {
+      messages.removeChild(messages.children[0]);
+    }
+
+    //Scrolls to most recent message
+    messages.scrollTop = messages.scrollHeight;
+  };
+
+  socketio.on("message", (data) => {
+    const isCurrentUser = data.name == "{{ session['name'] }}";
+    createMessage(data.name, data.message, isCurrentUser);
+  });
+
+  const sendMessage = () => {
+      const message = document.getElementById("message");
+      if (message.value == "") return;
+      socketio.emit("message", { data: message.value });
+      message.value = "";
+  };
+
+  const sendAnswer = () => {
+      const answer = document.getElementById("answer");
+      if (answer.value == "") return;
+      socketio.emit("evaluateResponse", {data: answer.value});
+      answer.value = "";
+  };
+
+  const restartGame = () => {
+    socketio.emit("restartGame");
+    window.location.href = "{{ url_for('home') }}";
+  }
+
+  socketio.on("decreasePlayerCount", (data) => {
+    const playerCount = document.getElementById("num");
+    playerCount.textContent = data;
+  });
+
+  socketio.on("startGame", (sig) => {
+    const players = document.getElementById("players");
+    players.setAttribute("style", "display: none;");
+
+    const healthBar = document.getElementById("health");
+    healthBar.setAttribute("style", "display: hidden;");
+    if(sig){
+      socketio.emit("startGame");
+    }
+  });
+
+  socketio.on("question", (data) => {
+    const question = document.getElementById("question");
+    question.textContent = data;
+  });
+
+  socketio.on("success", (name) =>{
+    const content = `<div id="attacks" style="color: green;">${name} damaged the monster!</div>`;
+    attacks.innerHTML += content;
+
+    const attackCount = attacks.children.length;
+    if (attackCount > MAX_ATTACKS) {
+      attacks.removeChild(attacks.children[0]);
+    }
+  });
+
+  socketio.on("fail", (name) =>{
+    const content = `<div id="attacks" style="color: red;">${name} helped the monster!</div>`;
+    attacks.innerHTML += content;
+
+    const attackCount = attacks.children.length;
+    if (attackCount > MAX_ATTACKS) {
+      attacks.removeChild(attacks.children[0]);
+    }
+  });
+
+  socketio.on("elapsedTime", (data) => {
+      const time = document.getElementById("elapsed-time");
+      time.textContent = data;
+  });
+
+  socketio.on("health", (data) =>{
+    const healthBar = document.getElementById("bar");
+    let newWidth = ((data.current_health/data.health)*100);
+    healthBar.style.width = newWidth + '%';
+  });
+
+  socketio.on("roomWins", () => {
+    const gameOverPopup = document.getElementById("game-over-popup");
+    const gameOverMessage = document.getElementById("game-over-message");
+    gameOverMessage.style.color = "green";
+    gameOverMessage.innerText = "Success";
+    gameOverPopup.style.display = "block";
+  });
+
+  socketio.on("monsterWins", () => {
+    const gameOverPopup = document.getElementById("game-over-popup");
+    const gameOverMessage = document.getElementById("game-over-message");
+    gameOverMessage.style.color = "red";
+    gameOverMessage.innerText = "Failure";
+    gameOverPopup.style.display = "block";
+  });
+
+</script>
+
+{% for msg in messages %}
+<script type="text/javascript">
+  createMessage("{{msg.name}}", "{{msg.message}}");
+</script>
+{% endfor %}
+
+{% endblock %}
