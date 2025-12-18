@@ -1,11 +1,7 @@
-import os
 import random
-from health import health
+import names
 
-try:
-    import names
-except:
-    os.system("pip install names")
+from health import health
 
 
 class Monster:

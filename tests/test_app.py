@@ -1,9 +1,6 @@
-import pytest
-from unittest.mock import MagicMock, patch
-from flask_socketio import SocketIO
-import sys
-sys.path.append('../SWVV_QUESTion')
-from app import *
+from unittest.mock import patch
+
+from src import generate_unique_code
 
 def test_unique_code_different():
     size = 4

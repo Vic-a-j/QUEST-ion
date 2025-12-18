@@ -1,0 +1,25 @@
+# Python / venv
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.dll
+*.dylib
+.env
+.venv/
+venv/
+env/
+build/
+dist/
+.eggs/
+*.egg-info/
+
+# Ruff
+*.ruff_cache
+
+# Pytest
+*.pytest_cache
+
+# Mypy
+.mypy_cache

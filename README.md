@@ -1,2 +1,152 @@
-# SWVV_QUESTion
-# more info
+<h1 align="center">QUEST-ion</h1>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Vic-a-j/QUEST-ion/main/static/images/dragon.png" width="800">
+</p>
+
+<p align="center">
+  <b>QUEST-ion is a </b><br>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3.12+-blue.svg?style=flat-square"/>
+</p>
+
+---
+
+### --Overview--
+
+**QUEST-ion** is a game
+
+---
+
+### --How To Play--
+
+To play the game you -
+
+
+E.g -
+```
+kairo = Kairo()
+kairo.load_from_yaml("canaries.yaml")
+result = kairo.run({"some": "request"})
+````
+
+You can also create your own Condition / Mutations objects dynamically and run it through the Canary evaluator. To do so you first define a Match, and Filter objects to create your condition/mutation instances, initialize a canary object and evaluate it with an incoming payload request as such:
+
+#### 1️⃣ Get your request
+```
+original_request = {"foo": {"bar": 1, "baz": 2}}
+```
+
+#### 2️⃣ Create your Match and Filter objects
+```
+match_obj = Match(path="foo.bar", with_value=1) # create match condition
+filter_obj = Filter(path="foo.bar", to_value="foo.baz") # create filter condition
+```
+
+#### 3️⃣ Create your Condition, Mutation, and (optional) added config
+```
+condition = Condition(match=match_obj)
+mutation = Mutation(filter=filter_obj)
+config = {"add": "me"}
+```
+
+#### 4️⃣ Create Canary object and run evaluation
+```
+canary = Canary("test_foo_bar_baz", condition=condition, mutations=[mutation], config=config)
+new_request = canary.evaluate(original_request, override=False)
+```
+
+#### 5️⃣ Result
+```
+new_request = {
+    "foo": {
+        "bar": 2,
+        "baz": 2
+    },
+    "add": "me"
+}
+```
+
+### --- To run it through a YAML-config or JSON-config the format should be as follows:
+
+#### YAML Config:
+```
+global_config:
+  name: (str)
+
+  canaries:
+    - name: (str)
+      condition:
+        match:
+          path: (str)
+          with_value: (Any)
+      mutations:
+        - filter:
+            path: (str)
+            to_value: (str)
+        ...
+    ...
+
+      config:
+          ...
+```
+
+
+#### JSON Config:
+```
+{
+    "global_config": {
+        "name": (str),
+        "canaries": [
+            {
+                "name": (str),
+                "condition": {
+                    "match": {
+                        "path": (str),
+                        "with_value": (Any)
+                    }
+                },
+                "mutations": [
+                    {
+                        "filter": {
+                            "path": (str),
+                            "to_value": (str)
+                        }
+                    } ...
+                ]
+            } ...
+        ],
+        "config": (Any)
+    }
+}
+```
+
+---
+
+### Testing
+This is a dockerized **python-3.12** and can be ran with **Makefile** commands as follows:
+
+1) _"make ps"_ -> ```docker-compose ps```
+
+2) _"make build"_ -> ```docker-compose build```
+
+3) _"make build-clean"_ -> ```docker-compose build-clean```
+
+4) _"make exec"_ -> ```docker-compose exec server bash```
+
+5) _"make up"_ -> ```docker-compose up```
+
+6) _"make up-test"_ -> ```docker-compose up test```
+
+7) _"make down"_ -> ```docker-compose down```
+
+
+Testing can be done inside of the container. Once it's spun up you can exec into it and run tests there.
+
+```
+1) Make a build or new clean build.
+2) Exec into the container.
+3) Inside the container run commands: `python3.12 -m pytest tests`
+```

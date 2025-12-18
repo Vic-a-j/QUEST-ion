@@ -1,12 +1,11 @@
-from flask import Flask, render_template, request, session, redirect, url_for, current_app, jsonify
-from flask_socketio import join_room, leave_room, send, SocketIO, emit
 import random
-import time
 from string import ascii_uppercase
-from datetime import datetime, timedelta
 from timer import Timer
 from questions import Questions
 from monster import Monster
+
+from flask import Flask, render_template, request, session, redirect, url_for
+from flask_socketio import join_room, leave_room, send, SocketIO, emit
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "hjhjsdahhds"
@@ -35,61 +34,50 @@ def generate_unique_code(length):
     return code
     
 
-'''
-Redirects the user to a room (room.html) if given the correct inputs on the home page, else it renders an error message.
-
-Preconditions:
-- None
-
-Postconditions:
-- If a POST request is received with a valid name, code, and players, and if create is selected, generates a unique room code, creates a new room with the specified parameters, sets the session variables, and redirects to the room page.
-- If a POST request is received with a valid name and code, and if join is selected, sets the session variables and redirects to the room page.
-- Otherwise, renders the home template with any applicable error messages.
-'''
 @app.route("/", methods=["POST", "GET"])
 def home():
     session.clear()
     if request.method == "POST":
         name = request.form.get("name")
-        code = request.form.get("code")
-        players = request.form.get("players")
-        join = request.form.get("join", False)
-        create = request.form.get("create", False)
+        game_code = request.form.get("code")
+        player_count = request.form.get("players")
+        should_join = request.form.get("join", False)
+        should_create = request.form.get("create", False)
         question_type = request.form.get("question_set")
 
         if not name:
-            return render_template("home.html", error="Please enter a name.", code=code, name=name, players=players)
+            return render_template("home.html", error="Please enter a name.", code=game_code, name=name, players=player_count)
 
-        if join != False and not code:
-            return render_template("home.html", error="Please enter a room code.", code=code, name=name,
-                                   players=players)
+        if should_join != False and not game_code:
+            return render_template("home.html", error="Please enter a room code.", code=game_code, name=name,
+                                   players=player_count)
 
-        if create != False and not players:
-            return render_template("home.html", error="Amount of players not specified.", code=code, name=name,
-                                   players=players)
+        if should_create != False and not player_count:
+            return render_template("home.html", error="Amount of players not specified.", code=game_code, name=name,
+                                   players=player_count)
 
-        if create != False and question_type == "EG":
+        if should_create != False and question_type == "EG":
             return render_template("home.html", error="Please specify a valid question set while creating a room.",
-                                   code=code, name=name,
-                                   players=players)
+                                   code=game_code, name=name,
+                                   players=player_count)
 
-        if join != False and question_type != "EG":
-            return render_template("home.html", error="To join, you do not need to specify a question set.", code=code,
+        if should_join != False and question_type != "EG":
+            return render_template("home.html", error="To join, you do not need to specify a question set.", code=game_code,
                                    name=name,
-                                   players=players)
-        room = code
-        if create != False:
+                                   players=player_count)
+        room = game_code
+        if should_create != False:
             room = generate_unique_code(4)
             currMonster = Monster()
-            rooms[room] = {"currMembers":{name:None},"members": 0, "messages": [], "playerCount": int(players), "currentPlayers": int(players), "monster" : currMonster.getMonster(), "hasStart" : False, "question_type" : question_type}
-        elif code not in rooms:
-            return render_template("home.html", error="Room does not exist.", code=code, name=name, players=players)
+            rooms[room] = {"currMembers":{name:None},"members": 0, "messages": [], "playerCount": int(player_count), "currentPlayers": int(player_count), "monster" : currMonster.getMonster(), "hasStart" : False, "question_type" : question_type}
+        elif game_code not in rooms:
+            return render_template("home.html", error="Room does not exist.", code=game_code, name=name, players=player_count)
         elif name in rooms[room]["currMembers"]:
-            return render_template("home.html", error="The name '{}' already exists in the room.".format(name), code=code, name=name, players=players)
+            return render_template("home.html", error="The name '{}' already exists in the room.".format(name), code=game_code, name=name, players=player_count)
 
-        if join != False and players != "":
+        if should_join != False and player_count != "":
             return render_template("home.html", error="To join, you don't need to specify amount of players.",
-                                   code=code, name=name, players=players)
+                                   code=game_code, name=name, players=player_count)
 
         session["room"] = room
         session["name"] = name
@@ -334,4 +322,7 @@ def disconnect():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0",port=5000)
+    import eventlet
+    import eventlet.wsgi
+
+    socketio.run(app, host="0.0.0.0", port=5000, debug=True)

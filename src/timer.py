@@ -1,4 +1,14 @@
 from datetime import datetime, timedelta
+from enum import Enum
+
+# class Difficulty(Enum):
+#     """Enum depicting amount of time to give the game."""
+#     1 = timedelta(minutes=2)
+#     4 = timedelta(minutes=5)
+#     5 = timedelta(minutes=6)
+#     6 = timedelta(minutes=7)
+#     3 = timedelta(minutes=4)
+
 
 class Timer:
     DIFFICULTY = {
@@ -14,10 +24,10 @@ class Timer:
         self.difficulty = None
         self.start_time = None
 
-    def start(self):
+    def start(self) -> None:
         self.start_time = datetime.now()
 
-    def set_time(self, difficulty):
+    def set_time(self, difficulty: str) -> None:
         self.difficulty = difficulty
         self.start_time = datetime.now() - self.DIFFICULTY[difficulty]
 

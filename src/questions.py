@@ -4,6 +4,7 @@ import random
 class Questions:
     def __init__(self, q_set):
         self.idx = 0
+
         if q_set == "DS":
             self.questions = {
                 1: "Does a stack Follow FIFO or LIFO?",

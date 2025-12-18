@@ -1,12 +1,8 @@
-from unittest.mock import MagicMock, patch
-
-import sys
-sys.path.append('../SWVV_QUESTion')
-from questions import Questions
+from src.questions import Questions
 
 def test_generateQuestions():
     test_questions = Questions("DS")
-    assert type(test_questions.genarateQuestion()) == str
+    assert isinstance(test_questions.genarateQuestion(), str)
 
 def test_getAnswer():
     test_object = Questions("DS")

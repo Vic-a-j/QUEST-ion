@@ -1,10 +1,7 @@
-import pytest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
-import sys
-sys.path.append('../SWVV_QUESTion')
-from monster import Monster
-from health import health
+from src.monster import Monster
+from src.health import health
 
 @patch('monster.random.randint')
 def test_getMonster_health(mock_random):
