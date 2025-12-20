@@ -1,9 +1,12 @@
-class health:
-    def __init__(self):
-        pass
+"""Monster health module."""
+from __future__ import annotations
 
-    def healthEQ(self,d):
-        return d*1000+d*100+d*10+d
+class Health:
+    def __init__(self, difficulty: int):
+        self.difficulty = difficulty
+
+    def get_health(self,) -> int:
+        return self.difficulty*1000+self.difficulty*100+self.difficulty*10+self.difficulty
     
-    def addHealth(self,d):
-        return d*10
+    def add_health(self) -> int:
+        return self.difficulty*10

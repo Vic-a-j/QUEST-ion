@@ -9,7 +9,8 @@ services:
         - action: rebuild
           path: .\
     volumes:
-      - .:/src:/app/src
+      - .:/app
+    working_dir: /app
     command: tail -F keepAlive #keep for testing
 
   test:

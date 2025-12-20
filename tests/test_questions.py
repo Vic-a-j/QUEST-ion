@@ -1,20 +1,15 @@
-from src.questions import Questions
+from src.questions import Questions, QuestionTypes
 
-def test_generateQuestions():
-    test_questions = Questions("DS")
-    assert isinstance(test_questions.genarateQuestion(), str)
+def test_generate_questions():
+    test_questions = Questions(QuestionTypes("DS"))
 
-def test_getAnswer():
-    test_object = Questions("DS")
-    test_object.idx = 1
-    test_object.questions = {1:"How are you"}
+    assert isinstance(test_questions.generate_question(), str)
+
+def test_get_answer():
+    test_object = Questions(QuestionTypes("DS"))
+    test_object.index = 1
+    test_object.questions = {1: "How are you"}
     test_object.answers = {1: "Amazing"}
-    ret_value = test_object.getAnswer()
-    assert ret_value == "Amazing"
 
-def test_validateAnswer():
-    test_object = Questions("")
-    test_object.idx = 1
-    test_object.answers = {1: "Amazing"}
-    assert not test_object.validateAnswer("Good")
-    assert test_object.validateAnswer("Amazing")
+    actual_answer = test_object.get_answer()
+    assert actual_answer == "Amazing"

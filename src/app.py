@@ -1,17 +1,23 @@
+import os
+from dotenv import load_dotenv
 import random
 from string import ascii_uppercase
-from timer import Timer
-from questions import Questions
-from monster import Monster
 
 from flask import Flask, render_template, request, session, redirect, url_for
 from flask_socketio import join_room, leave_room, send, SocketIO, emit
 
+from questions import Questions, QuestionTypes
+from monster import Monster
+from timer import Timer
+
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "hjhjsdahhds"
+
+load_dotenv() # loads variables from .env
+
+app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
 socketio = SocketIO(app)
 
-rooms = {}
+ROOMS = {}
 
 '''
 Generates a unique room code of 4 characters
@@ -20,15 +26,16 @@ Preconditions:
 - 'length' is an integer greater than 0
 
 Postconditions:
-- Returns a string of length length consisting of uppercase ASCII letters that does not exist as a room code in the rooms dictionary.
+- Returns a string of length length consisting of uppercase ASCII letters that does not exist as a room code in the ROOMS dictionary.
 '''
-def generate_unique_code(length):
+def generate_unique_code(length_of_code: int) -> str:
     while True:
         code = ""
-        for _ in range(length):
+
+        for _ in range(length_of_code):
             code += random.choice(ascii_uppercase)
 
-        if code not in rooms:
+        if code not in ROOMS:
             break
 
     return code
@@ -37,6 +44,7 @@ def generate_unique_code(length):
 @app.route("/", methods=["POST", "GET"])
 def home():
     session.clear()
+
     if request.method == "POST":
         name = request.form.get("name")
         game_code = request.form.get("code")
@@ -69,10 +77,10 @@ def home():
         if should_create != False:
             room = generate_unique_code(4)
             currMonster = Monster()
-            rooms[room] = {"currMembers":{name:None},"members": 0, "messages": [], "playerCount": int(player_count), "currentPlayers": int(player_count), "monster" : currMonster.getMonster(), "hasStart" : False, "question_type" : question_type}
-        elif game_code not in rooms:
+            ROOMS[room] = {"currMembers":{name:None},"members": 0, "messages": [], "playerCount": int(player_count), "currentPlayers": int(player_count), "monster" : currMonster.get_monster(), "hasStart" : False, "question_type" : question_type}
+        elif game_code not in ROOMS:
             return render_template("home.html", error="Room does not exist.", code=game_code, name=name, players=player_count)
-        elif name in rooms[room]["currMembers"]:
+        elif name in ROOMS[room]["currMembers"]:
             return render_template("home.html", error="The name '{}' already exists in the room.".format(name), code=game_code, name=name, players=player_count)
 
         if should_join != False and player_count != "":
@@ -81,7 +89,7 @@ def home():
 
         session["room"] = room
         session["name"] = name
-        rooms[room]["currMembers"][name] = None
+        ROOMS[room]["currMembers"][name] = None
         return redirect(url_for("room"))
 
     return render_template("home.html")
@@ -91,7 +99,7 @@ def home():
 Renders the room template if user was able to generate or join a room through home (prevents direct URL access)
 
 Preconditions:
-- session["room"] and session["name"] are set to valid values, and session["room"] exists as a key in the rooms dictionary.
+- session["room"] and session["name"] are set to valid values, and session["room"] exists as a key in the ROOMS dictionary.
 
 Postconditions:
 - Renders the room template with the code, messages, and monster image associated with the session["room"].
@@ -99,20 +107,20 @@ Postconditions:
 @app.route("/room", methods=["POST", "GET"])
 def room():
     room = session.get("room")
-    if room is None or session.get("name") is None or room not in rooms:
+    if room is None or session.get("name") is None or room not in ROOMS:
         return redirect(url_for("home"))
-    return render_template("room.html", code=room, messages=rooms[room]["messages"],
-                           monsterimg=rooms[room]["monster"]["image"])
+    return render_template("room.html", code=room, messages=ROOMS[room]["messages"],
+                           monsterimg=ROOMS[room]["monster"]["image"])
 
 
 '''
 Starts the game once all players have joined the room by starting a timer and displaying a new question until the timer or monster health runs out
 
 Preconditions:
-- session["room"] and session["name"] are set to valid values, and session["room"] exists as a key in the rooms dictionary.
+- session["room"] and session["name"] are set to valid values, and session["room"] exists as a key in the ROOMS dictionary.
 
 Postconditions:
-- If session["room"] does not exist as a key in the rooms dictionary, returns without doing anything.
+- If session["room"] does not exist as a key in the ROOMS dictionary, returns without doing anything.
 - Starts a new timer and displays the first question.
 - Loops until either the monster's health is reduced to zero or the timer reaches zero, updating the elapsed time every second and checking the monster's health status.
 - If the monster's health is reduced to zero, emits a roomWins event to the room.
@@ -121,30 +129,32 @@ Postconditions:
 @socketio.on("startGame")
 def startGame():
     room = session.get("room")
-    timer = Timer()
-    timer.set_time(rooms[room]["monster"]["difficulty"])
-    timer.start()
+    timer = Timer(difficulty=ROOMS[room]["monster"]["difficulty"])
+    timer.start_timer()
 
-    if room not in rooms:
+    if room not in ROOMS:
         return
 
     displayNewQuestion()
     
     healthIsZero = False
     timerEnded = False
+
     while not healthIsZero and not timerEnded:
         currTime = timer.get_elapsed_time()
-        hours, minutes, seconds = int(currTime["hours"]), int(currTime["minutes"]), int(currTime["seconds"])
-        res = "Timer: {:02d}:{:02d}:{:02d}".format(int(hours), int(minutes), int(seconds))
-        emit("elapsedTime", res, to=room)
+        hours, minutes, seconds = currTime.hours, currTime.minutes, currTime.seconds
+
+        clock = "Timer: {:02d}:{:02d}:{:02d}".format(int(hours), int(minutes), int(seconds))
+        emit("elapsedTime", clock, to=room)
 
         if hours == 0 and minutes == 0 and seconds == 0:
             timerEnded = True
             break
 
-        if rooms[room]["monster"]["healthStatus"]["current_health"] < 150:
+        if ROOMS[room]["monster"]["healthStatus"]["current_health"] < 150:
             healthIsZero = True
             break
+
         socketio.sleep(1)
     
     if healthIsZero:
@@ -158,8 +168,8 @@ def startGame():
 Generates and displays a new question for the user to answer.
 
 Preconditions:
-- session["room"] exists as a key in the rooms dictionary.
-- rooms[session["room"]]["question_type"] is a valid question set identifier.
+- session["room"] exists as a key in the ROOMS dictionary.
+- ROOMS[session["room"]]["question_type"] is a valid question set identifier.
 
 Postonditions:
 - Generates a new question and answer using the question set specified in the current room and sets session["question"] and session["answer"] to the question and answer, respectively.
@@ -168,11 +178,11 @@ Postonditions:
 @socketio.on("displayQuestion")
 def displayNewQuestion():
     room = session.get("room")
-    question_type = rooms[room]["question_type"]
+    question_type = QuestionTypes(ROOMS[room]["question_type"])
 
-    q = Questions(question_type)
-    question = q.genarateQuestion()
-    answer = q.getAnswer()
+    question_set = Questions(question_type)
+    question = question_set.generate_question()
+    answer = question_set.get_answer()
 
     session["question"] = question
     session["answer"] = answer
@@ -185,10 +195,10 @@ def displayNewQuestion():
 Receives input from the user and evaluetes its response to properly increase or decrease the monster's health.
 
 Preconditions:
-- session["room"] and session["name"] are set to valid values, and session["room"] exists as a key in the rooms dictionary.
+- session["room"] and session["name"] are set to valid values, and session["room"] exists as a key in the ROOMS dictionary.
 
 Postconditions:
-- If session["room"] does not exist as a key in the rooms dictionary, returns without doing anything.
+- If session["room"] does not exist as a key in the ROOMS dictionary, returns without doing anything.
 - Extracts the user's answer from the data dictionary and checks it against session["answer"].
 - If the answer is correct, reduces the monster's health by 100 and emits a success event to the room with the name of the user who answered correctly.
 '''
@@ -197,21 +207,21 @@ def evaluateResponse(data):
     room = session.get("room")
     name = session.get("name")
 
-    if room not in rooms:
+    if room not in ROOMS:
         return
 
     userAnswer = data["data"]
 
     if userAnswer.lower() == session["answer"].lower():
-        rooms[room]["monster"]["healthStatus"]["current_health"] -= 100
+        ROOMS[room]["monster"]["healthStatus"]["current_health"] -= 100
         emit("success", name, to=room)
         displayNewQuestion()
     else:
-        if rooms[room]["monster"]["healthStatus"]["health"] > rooms[room]["monster"]["healthStatus"][
+        if ROOMS[room]["monster"]["healthStatus"]["health"] > ROOMS[room]["monster"]["healthStatus"][
             "current_health"] + 100:
-            rooms[room]["monster"]["healthStatus"]["current_health"] += 100
+            ROOMS[room]["monster"]["healthStatus"]["current_health"] += 100
         emit("fail", name, to=room)
-    data = rooms[room]["monster"]["healthStatus"]
+    data = ROOMS[room]["monster"]["healthStatus"]
     emit("health", data, to=room)
 
 
@@ -229,29 +239,15 @@ Postconditions:
 @socketio.on("message")
 def message(data):
     room = session.get("room")
-    if room not in rooms:
+    if room not in ROOMS:
         return
     content = {
         "name": session.get("name"),
         "message": data["data"]
     }
     send(content, to=room)
-    rooms[room]["messages"].append(content)
+    ROOMS[room]["messages"].append(content)
     print(f"{session.get('name')} said: {data['data']}")
-
-
-'''
-Clears session data after the game restarts when one is finished.
-
-Preconditions:
-- None
-
-Postoconditions:
-- Clears the session data.
-'''
-@socketio.on("restartGame")
-def restartGame():
-    session.clear()
 
 
 '''
@@ -274,24 +270,24 @@ def connect():
 
     if not room or not name:
         return
-    if room not in rooms:
+    if room not in ROOMS:
         leave_room(room)
         return
     join_room(room)
     print(f"{name} joined room {room}")
     send({"name": name, "message": "has entered the room"}, to=room)
 
-    rooms[room]["members"] += 1
-    rooms[room]["currentPlayers"] -= 1
+    ROOMS[room]["members"] += 1
+    ROOMS[room]["currentPlayers"] -= 1
 
-    if rooms[room]["members"] >= rooms[room]["playerCount"]:
-        sig = not rooms[room]["hasStart"]
+    if ROOMS[room]["members"] >= ROOMS[room]["playerCount"]:
+        sig = not ROOMS[room]["hasStart"]
         print("game started")
         emit("startGame", sig, to=room)
-        rooms[room]["hasStart"] = True
+        ROOMS[room]["hasStart"] = True
     else:
-        emit("decreasePlayerCount", rooms[room]["currentPlayers"], to=room)
-    data = rooms[room]["monster"]["healthStatus"]
+        emit("decreasePlayerCount", ROOMS[room]["currentPlayers"], to=room)
+    data = ROOMS[room]["monster"]["healthStatus"]
     emit("health", data, to=room)
 
 
@@ -312,17 +308,28 @@ def disconnect():
     name = session.get("name")
     leave_room(room)
 
-    if room in rooms:
-        rooms[room]["members"] -= 1
-        if rooms[room]["members"] <= 0:
-            del rooms[room]
+    if room in ROOMS:
+        ROOMS[room]["members"] -= 1
+        if ROOMS[room]["members"] <= 0:
+            del ROOMS[room]
 
     send({"name": name, "message": "has left the room"}, to=room)
     print(f"{name} has left the room {room}")
 
 
-if __name__ == "__main__":
-    import eventlet
-    import eventlet.wsgi
+'''
+Clears session data after the game restarts when one is finished.
 
+Preconditions:
+- None
+
+Postoconditions:
+- Clears the session data.
+'''
+@socketio.on("restartGame")
+def restartGame():
+    session.clear()
+
+
+if __name__ == "__main__":
     socketio.run(app, host="0.0.0.0", port=5000, debug=True)

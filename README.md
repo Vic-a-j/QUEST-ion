@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <b>QUEST-ion is a </b><br>
+  <b>A real-time, multiplayer, socket-based game where players cooperatively battle a shared boss as a single team.</b><br>
 </p>
 
 <p align="center">
@@ -16,112 +16,45 @@
 
 ### --Overview--
 
-**QUEST-ion** is a game
+**QUEST-ion** is a real-time multiplayer game originally built during college, where multiple players connect to a shared game room using socket-based communication and collectively fight a single, powerful monster. Instead of competing against each other, all connected players act as a unified group, coordinating their actions to reduce the monster’s health before it defeats them.
+
+The game is driven by a central server that maintains authoritative game state, including player connections, monster health, damage calculations, and game status. Each client sends an action to damange the monster, by answering the prompt they are given, which then the answers are processes and broadcasts state updates to all connected players in real time. This ensures that every participant sees the same evolving battle and the game remains across the entire group.
+
+The current version of the project is a slight refactor of the original implementation.
 
 ---
 
 ### --How To Play--
 
-To play the game you -
+In order to play the game you can run `app.py` locally or run it inside Docker. Once the application is running - you can see the game status on `localhost:5000` where the host needs to then create a room for people to join.
 
+Once the room is created, clients within the same network must connect through the host's IPv4 address and port 5000.
+For example: "http://192.134.1.236:5000"
 
-E.g -
-```
-kairo = Kairo()
-kairo.load_from_yaml("canaries.yaml")
-result = kairo.run({"some": "request"})
-````
+#### 1️⃣ Host needs to create a room
+This is where the current application is running `app.py` and the image below is what the host sees. The host must select:
+1) Name
+2) Room Code
+3) Question Set
+4) Number of Players
 
-You can also create your own Condition / Mutations objects dynamically and run it through the Canary evaluator. To do so you first define a Match, and Filter objects to create your condition/mutation instances, initialize a canary object and evaluate it with an incoming payload request as such:
+<p align="center">
+  <img src="src/static/images/question_start_game.png" width="800">
+</p>
 
-#### 1️⃣ Get your request
-```
-original_request = {"foo": {"bar": 1, "baz": 2}}
-```
+#### 2️⃣ All players must join the room, provided by the host
+Once the game starts, the game will continue to wait until all the players join to play the game. The state of this screen is shown below. At the top left is the code that players must insert inside the `Room Code` to join the room to play.
 
-#### 2️⃣ Create your Match and Filter objects
-```
-match_obj = Match(path="foo.bar", with_value=1) # create match condition
-filter_obj = Filter(path="foo.bar", to_value="foo.baz") # create filter condition
-```
+<p align="center">
+  <img src="src/static/images/question_in_game_wait.png" width="800">
+</p>
 
-#### 3️⃣ Create your Condition, Mutation, and (optional) added config
-```
-condition = Condition(match=match_obj)
-mutation = Mutation(filter=filter_obj)
-config = {"add": "me"}
-```
+#### 3️⃣ Everyone answers all questions before the timer runs out
+After all players have joined the game, they must answer the prompted questions displayed in their screen at the bottom. Everyone needs to answer as many problems correctly in order to bring the monster's health and win the game.
 
-#### 4️⃣ Create Canary object and run evaluation
-```
-canary = Canary("test_foo_bar_baz", condition=condition, mutations=[mutation], config=config)
-new_request = canary.evaluate(original_request, override=False)
-```
-
-#### 5️⃣ Result
-```
-new_request = {
-    "foo": {
-        "bar": 2,
-        "baz": 2
-    },
-    "add": "me"
-}
-```
-
-### --- To run it through a YAML-config or JSON-config the format should be as follows:
-
-#### YAML Config:
-```
-global_config:
-  name: (str)
-
-  canaries:
-    - name: (str)
-      condition:
-        match:
-          path: (str)
-          with_value: (Any)
-      mutations:
-        - filter:
-            path: (str)
-            to_value: (str)
-        ...
-    ...
-
-      config:
-          ...
-```
-
-
-#### JSON Config:
-```
-{
-    "global_config": {
-        "name": (str),
-        "canaries": [
-            {
-                "name": (str),
-                "condition": {
-                    "match": {
-                        "path": (str),
-                        "with_value": (Any)
-                    }
-                },
-                "mutations": [
-                    {
-                        "filter": {
-                            "path": (str),
-                            "to_value": (str)
-                        }
-                    } ...
-                ]
-            } ...
-        ],
-        "config": (Any)
-    }
-}
-```
+<p align="center">
+  <img src="src/static/images/question_in_game.png" width="800">
+</p>
 
 ---
 
