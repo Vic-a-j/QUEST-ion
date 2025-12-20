@@ -1,7 +1,7 @@
 <h1 align="center">QUEST-ion</h1>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Vic-a-j/QUEST-ion/main/static/images/dragon.png" width="800">
+  <img src="src/static/images/dragon.png" width="800">
 </p>
 
 <p align="center">
