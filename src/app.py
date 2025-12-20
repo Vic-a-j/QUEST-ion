@@ -1,10 +1,12 @@
+from __future__ import annotations
+
 import os
-from dotenv import load_dotenv
+from dotenv import load_dotenv # type: ignore
 import random
 from string import ascii_uppercase
 
-from flask import Flask, render_template, request, session, redirect, url_for
-from flask_socketio import join_room, leave_room, send, SocketIO, emit
+from flask import Flask, render_template, request, session, redirect, url_for # type: ignore
+from flask_socketio import join_room, leave_room, send, SocketIO, emit # type: ignore
 
 from questions import Questions, QuestionTypes
 from monster import Monster
@@ -13,7 +15,6 @@ from timer import Timer
 app = Flask(__name__)
 
 load_dotenv() # loads variables from .env
-
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
 socketio = SocketIO(app)
 
@@ -29,14 +30,10 @@ Postconditions:
 - Returns a string of length length consisting of uppercase ASCII letters that does not exist as a room code in the ROOMS dictionary.
 '''
 def generate_unique_code(length_of_code: int) -> str:
-    while True:
-        code = ""
+    code = ""
 
-        for _ in range(length_of_code):
-            code += random.choice(ascii_uppercase)
-
-        if code not in ROOMS:
-            break
+    for _ in range(length_of_code):
+        code += random.choice(ascii_uppercase)
 
     return code
     
@@ -56,25 +53,25 @@ def home():
         if not name:
             return render_template("home.html", error="Please enter a name.", code=game_code, name=name, players=player_count)
 
-        if should_join != False and not game_code:
+        if should_join is not False and not game_code:
             return render_template("home.html", error="Please enter a room code.", code=game_code, name=name,
                                    players=player_count)
 
-        if should_create != False and not player_count:
+        if should_create is not False and not player_count:
             return render_template("home.html", error="Amount of players not specified.", code=game_code, name=name,
                                    players=player_count)
 
-        if should_create != False and question_type == "EG":
+        if should_create is not False and question_type is QuestionTypes.EXISTING_GAME:
             return render_template("home.html", error="Please specify a valid question set while creating a room.",
                                    code=game_code, name=name,
                                    players=player_count)
 
-        if should_join != False and question_type != "EG":
+        if should_join is not False and question_type is not QuestionTypes.EXISTING_GAME:
             return render_template("home.html", error="To join, you do not need to specify a question set.", code=game_code,
                                    name=name,
                                    players=player_count)
         room = game_code
-        if should_create != False:
+        if should_create is not False:
             room = generate_unique_code(4)
             currMonster = Monster()
             ROOMS[room] = {"currMembers":{name:None},"members": 0, "messages": [], "playerCount": int(player_count), "currentPlayers": int(player_count), "monster" : currMonster.get_monster(), "hasStart" : False, "question_type" : question_type}
@@ -83,7 +80,7 @@ def home():
         elif name in ROOMS[room]["currMembers"]:
             return render_template("home.html", error="The name '{}' already exists in the room.".format(name), code=game_code, name=name, players=player_count)
 
-        if should_join != False and player_count != "":
+        if should_join is not False and player_count != "":
             return render_template("home.html", error="To join, you don't need to specify amount of players.",
                                    code=game_code, name=name, players=player_count)
 
@@ -210,9 +207,9 @@ def evaluateResponse(data):
     if room not in ROOMS:
         return
 
-    userAnswer = data["data"]
+    user_answer = data["data"]
 
-    if userAnswer.lower() == session["answer"].lower():
+    if user_answer.lower() == session["answer"].lower():
         ROOMS[room]["monster"]["healthStatus"]["current_health"] -= 100
         emit("success", name, to=room)
         displayNewQuestion()
@@ -270,9 +267,11 @@ def connect():
 
     if not room or not name:
         return
+    
     if room not in ROOMS:
         leave_room(room)
         return
+    
     join_room(room)
     print(f"{name} joined room {room}")
     send({"name": name, "message": "has entered the room"}, to=room)
