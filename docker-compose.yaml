@@ -1,0 +1,23 @@
+services:
+  question: &question
+    build:
+      context: .
+    ports:
+      - "5000:5000"
+    develop:
+      watch:
+        - action: rebuild
+          path: .\
+    volumes:
+      - .:/app
+    working_dir: /app
+    command: tail -F keepAlive #keep for testing
+
+  test:
+    <<: *question
+    container_name: question-test
+    command:
+    - python3.12
+    - "-m"
+    - pytest
+    - tests
